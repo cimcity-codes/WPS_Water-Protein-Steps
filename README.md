@@ -1,0 +1,2 @@
+The purpose of this app is to help anyone simply trying to rebuild a healthy lifestyle by tracking and paying attention to three simple things a day: water, protein, steps.
+I hope you enjoy this app. It is helping me rehabilitate my physical and mental health, with behavioral activation. I hope it has the same result for you. Please share this with anyone you know who may benefit by adding three simple things to their daily life.
