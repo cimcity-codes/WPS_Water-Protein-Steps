@@ -105,6 +105,9 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
 .steps .quick button{background:var(--steps-soft)}
 .bar.s{background:var(--steps)}
 [hidden]{display:none!important}
+.loghead{display:flex;justify-content:space-between;align-items:flex-end}
+#undo{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:600;margin-bottom:10px}
+#undo:disabled{opacity:.5;cursor:default}
 .card.water{--a:var(--water)}
 .card.protein,.card.food{--a:var(--protein)}
 .card.steps{--a:var(--steps)}
@@ -167,7 +170,7 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
     </div>
   </section>
 
-  <h2>Today’s log</h2>
+  <div class="loghead"><h2>Today’s log</h2><button type="button" id="undo">Undo last</button></div>
   <div class="card"><ul class="log" id="log"></ul></div>
 
   <h2>Last 7 days</h2>
@@ -257,6 +260,7 @@ function render() {
     : fmt(sg - st) + ' steps to go';
 
   const list = entriesFor(k).slice().reverse();
+  $('undo').disabled = !list.length;
   $('log').innerHTML = list.length ? '' : '<li class="empty">Nothing logged yet. Tap a button above to add your first entry.</li>';
   list.forEach(e => {
     const li = document.createElement('li');
@@ -313,6 +317,8 @@ sGoalEl.addEventListener('change', () => {
   if (v > 0) { state.goals.steps = v; save(); } else sGoalEl.value = state.goals.steps;
   render();
 });
+
+$('undo').onclick = () => { const l = entriesFor(dayKey(new Date())); if (l.length) remove(l[l.length - 1].id); };
 
 render();
 // Re-render if the app stays open past midnight
