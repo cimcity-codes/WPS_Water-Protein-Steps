@@ -64,7 +64,7 @@ button{font:inherit;cursor:pointer}
 .protein .quick button{background:var(--protein-soft)}
 .quick button:active{transform:scale(.96)}
 .custom{display:flex;gap:6px;margin-top:8px}
-input[type=number]{width:100%;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=url],input[type=password],input[type=number]{width:100%;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .custom button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;font-weight:600}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--water);outline-offset:2px}
 ul{list-style:none;margin:0;padding:0}
@@ -197,7 +197,17 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
       <div><label for="sGoal">Steps</label><input type="number" id="sGoal" min="500" max="100000" step="500"></div>
     </div>
   </details>
-  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.</p>
+  <details>
+    <summary>Steps source (optional)</summary>
+    <p class="status">Pull your steps from your own bridge address. Leave this empty to enter steps by hand.</p>
+    <div class="goals" style="grid-template-columns:1fr">
+      <div><label for="bUrl">Address</label><input type="url" id="bUrl" placeholder="https://…workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div><label for="bKey">Key</label><input type="password" id="bKey" autocomplete="off"></div>
+    </div>
+    <div class="custom"><button id="bSave">Save</button><button id="bClear">Remove</button></div>
+    <p class="status" id="bStatus"></p>
+  </details>
+  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-05a</p>
 </div>
 
 <script>
@@ -355,7 +365,8 @@ function applyUrlSteps() {
   try {
     const loc = window.location;
     const sp = new URLSearchParams(loc.search), hp = new URLSearchParams(loc.hash.replace(/^#/, ''));
-    const raw = hp.has('steps') ? hp.get('steps') : sp.get('steps');
+    const hm = /^steps[-=_]?([\d,]+)$/.exec(loc.hash.replace(/^#/, ''));
+    const raw = hm ? hm[1] : (hp.has('steps') ? hp.get('steps') : sp.get('steps'));
     if (raw === null) return;
     const clean = String(raw).replace(/,/g, '').trim();
     if (/^\d+$/.test(clean) && Number(clean) <= 100000) {
@@ -363,17 +374,55 @@ function applyUrlSteps() {
       save();
     }
     sp.delete('steps'); hp.delete('steps');
-    const q = sp.toString(), h = hp.toString();
+    const q = sp.toString(), h = hm ? '' : hp.toString();
     history.replaceState(null, '', loc.pathname + (q ? '?' + q : '') + (h ? '#' + h : ''));
   } catch (e) {}
 }
+// Optional steps source: your own bridge (address + key stay in this browser only)
+const BKEY = 'intake-tracker-bridge';
+const bridgeCfg = () => { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } };
+const bridgeSave = c => { try { localStorage.setItem(BKEY, JSON.stringify(c)); } catch (e) {} };
+const bridgeNote = s => { $('bStatus').textContent = s; };
+async function pullBridge() {
+  const c = bridgeCfg();
+  if (!c.url || !c.key) return;
+  try {
+    const dates = [];
+    for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dates.push(dayKey(d)); }
+    const r = await fetch(c.url.replace(/\/+$/, '') + '/?dates=' + dates.join(','), { headers: { 'x-api-key': c.key } });
+    if (!r.ok) throw new Error(String(r.status));
+    const data = await r.json(), got = data.steps || {}, seen = c.applied || {}, next = {};
+    let changed = false;
+    dates.forEach(d => {
+      if (d in got) { next[d] = got[d]; if (seen[d] !== got[d]) { state.steps[d] = got[d]; changed = true; } }
+    });
+    c.applied = next; bridgeSave(c);
+    if (changed) { save(); render(); }
+    bridgeNote('Last checked ' + new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
+  } catch (e) {
+    bridgeNote('Could not reach your steps source. Check the address and key.');
+  }
+}
+$('bUrl').value = bridgeCfg().url || '';
+$('bKey').value = bridgeCfg().key || '';
+$('bSave').onclick = () => {
+  const url = $('bUrl').value.trim(), key = $('bKey').value.trim();
+  if (!/^https:\/\//.test(url) || !key) { bridgeNote('Enter an https:// address and a key.'); return; }
+  bridgeSave({ url, key, applied: {} });
+  bridgeNote('Saved. Checking…');
+  pullBridge();
+};
+$('bClear').onclick = () => { bridgeSave({}); $('bUrl').value = ''; $('bKey').value = ''; bridgeNote('Removed.'); };
+
 applyUrlSteps();
 window.addEventListener('hashchange', () => { applyUrlSteps(); render(); });
 
 render();
 // Re-render if the app stays open past midnight, or when you come back to it
 setInterval(render, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); pullBridge(); } });
+setInterval(pullBridge, 5 * 60 * 1000);
+pullBridge();
 </script>
 </body>
 </html>
