@@ -350,9 +350,30 @@ sGoalEl.addEventListener('change', () => {
 
 $('undo').onclick = () => { const l = entriesFor(dayKey(new Date())); if (l.length) remove(l[l.length - 1].id); };
 
+// Sync today's steps from the address, e.g. ...#steps=5420 or ...?steps=5420
+function applyUrlSteps() {
+  try {
+    const loc = window.location;
+    const sp = new URLSearchParams(loc.search), hp = new URLSearchParams(loc.hash.replace(/^#/, ''));
+    const raw = hp.has('steps') ? hp.get('steps') : sp.get('steps');
+    if (raw === null) return;
+    const clean = String(raw).replace(/,/g, '').trim();
+    if (/^\d+$/.test(clean) && Number(clean) <= 100000) {
+      state.steps[dayKey(new Date())] = Number(clean);
+      save();
+    }
+    sp.delete('steps'); hp.delete('steps');
+    const q = sp.toString(), h = hp.toString();
+    history.replaceState(null, '', loc.pathname + (q ? '?' + q : '') + (h ? '#' + h : ''));
+  } catch (e) {}
+}
+applyUrlSteps();
+window.addEventListener('hashchange', () => { applyUrlSteps(); render(); });
+
 render();
-// Re-render if the app stays open past midnight
+// Re-render if the app stays open past midnight, or when you come back to it
 setInterval(render, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 </script>
 </body>
 </html>
