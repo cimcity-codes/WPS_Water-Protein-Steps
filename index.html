@@ -107,8 +107,8 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
 @media (prefers-reduced-motion:reduce){.walk .shoe{animation:none}}
 .sbar{position:relative;height:28px;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:10px 0}
 .tlabel{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-weight:800;font-size:1.1rem;letter-spacing:.02em;color:var(--ink);text-shadow:0 0 4px var(--card),0 0 2px var(--card),0 0 8px var(--card);pointer-events:none}
-.sbar .tlabel{top:0;transform:none;font-size:.85rem;line-height:28px}
 .tlabel svg{width:22px;height:22px;vertical-align:-5px;margin-right:6px;filter:drop-shadow(0 0 3px var(--card))}
+.sbar .tlabel{top:0;transform:none;font-size:.85rem;line-height:28px}
 .sbar .tlabel svg{width:33px;height:22px;vertical-align:-6px;margin-right:6px}
 .sfill{height:100%;width:0;background:var(--steps);transition:width .6s cubic-bezier(.3,.8,.3,1)}
 .steps .quick button{background:var(--steps-soft)}
@@ -124,6 +124,9 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
 .water .custom button{background:var(--water-soft);border-color:var(--water)}
 .protein .custom button{background:var(--protein-soft);border-color:var(--protein)}
 .steps .custom button{background:var(--steps-soft);border-color:var(--steps)}
+.detail .custom{margin-top:12px}
+.detail .custom button{background:var(--steps-soft);border-color:var(--steps);white-space:nowrap}
+.detail :focus-visible{outline-color:var(--steps)}
 .water :focus-visible{outline-color:var(--water)}
 .protein :focus-visible,.food :focus-visible{outline-color:var(--protein)}
 .steps :focus-visible{outline-color:var(--steps)}
@@ -207,7 +210,7 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
     <div class="custom"><button id="bSave">Save</button><button id="bClear">Remove</button></div>
     <p class="status" id="bStatus"></p>
   </details>
-  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-05a</p>
+  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-05b</p>
 </div>
 
 <script>
@@ -248,10 +251,10 @@ function remove(id) {
 }
 
 function getSteps(k) { return state.steps[k] || 0; }
-function setSteps(v) {
+function setSteps(v, k) {
   v = Math.round(Number(v));
   if (isNaN(v) || v < 0 || v > 100000) return;
-  state.steps[dayKey(new Date())] = v;
+  state.steps[k || dayKey(new Date())] = v;
   save(); render();
 }
 
@@ -269,6 +272,7 @@ function gauge(type, k) {
 }
 
 let selDay = null;
+let dcDay = null;
 
 function render() {
   const now = new Date(), k = dayKey(now);
@@ -313,6 +317,9 @@ function render() {
   }
 
   const dd = $('dayDetail');
+  const oldIn = $('dCustom');
+  const keepVal = oldIn && dcDay === selDay ? oldIn.value : '';
+  const hadFocus = !!oldIn && document.activeElement === oldIn;
   if (!selDay) {
     dd.innerHTML = '<p class="empty">Tap a day to see what you logged.</p>';
   } else {
@@ -322,10 +329,14 @@ function render() {
     const items = entriesFor(selDay).slice().sort((a, b) => a.t - b.t);
     dd.innerHTML = '<h3>' + selDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</h3>' +
       row('Water', wt, g.water, ' oz') + row('Protein', pt, g.protein, ' g') + row('Steps', stp, g.steps, '') +
+      '<div class="custom"><input type="number" id="dCustom" min="0" max="100000" inputmode="numeric" placeholder="Set steps for this day" aria-label="Set step total for this day"><button type="button" id="dSet">Set steps</button></div>' +
       (items.length ? '<ul>' + items.map(e => '<li><span>' + fmt(e.amt) + (e.type === 'water' ? ' oz water' : ' g protein') +
         (e.label ? ' (' + esc(e.label) + ')' : '') + '</span><span>' +
         new Date(e.t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</span></li>').join('') + '</ul>' : '');
   }
+  dcDay = selDay;
+  const newIn = $('dCustom');
+  if (newIn) { newIn.value = keepVal; if (hadFocus) newIn.focus(); }
 }
 
 [['w', 'water'], ['p', 'protein']].forEach(([p, type]) => {
@@ -350,6 +361,17 @@ $('sQuick').addEventListener('click', e => {
 const setS = () => { if ($('sCustom').value !== '') { setSteps($('sCustom').value); $('sCustom').value = ''; } };
 $('sSet').onclick = setS;
 $('sCustom').addEventListener('keydown', e => { if (e.key === 'Enter') setS(); });
+
+// Set the step total for the day selected in "Last 7 days"
+const setD = () => {
+  const el = $('dCustom');
+  if (!el || !selDay || el.value === '') return;
+  const v = el.value; el.value = '';
+  setSteps(v, selDay);
+};
+$('dayDetail').addEventListener('click', e => { if (e.target.id === 'dSet') setD(); });
+$('dayDetail').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dCustom') setD(); });
+
 const sGoalEl = $('sGoal');
 sGoalEl.value = state.goals.steps;
 sGoalEl.addEventListener('change', () => {
