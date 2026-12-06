@@ -131,6 +131,8 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
 .protein :focus-visible,.food :focus-visible{outline-color:var(--protein)}
 .steps :focus-visible{outline-color:var(--steps)}
 .log .amt{overflow-wrap:anywhere}
+textarea{width:100%;min-height:96px;font:inherit;font-size:.8rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--water);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.fill,.sfill{transition:none}.water .fill::before,.water .fill::after{animation:none}}
 </style>
 </head>
@@ -210,7 +212,14 @@ label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
     <div class="custom"><button id="bSave">Save</button><button id="bClear">Remove</button></div>
     <p class="status" id="bStatus"></p>
   </details>
-  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-05b</p>
+  <details>
+    <summary>Back up &amp; restore</summary>
+    <p class="status">Paste a backup below and tap Import to add it to what’s already here. Nothing is overwritten or duplicated. Export gives you a copy to keep.</p>
+    <textarea id="xData" aria-label="Backup text" placeholder="Paste a backup here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="custom"><button id="xImport">Import</button><button id="xExport">Export</button></div>
+    <p class="status" id="xStatus"></p>
+  </details>
+  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-06a</p>
 </div>
 
 <script>
@@ -371,6 +380,59 @@ const setD = () => {
 };
 $('dayDetail').addEventListener('click', e => { if (e.target.id === 'dSet') setD(); });
 $('dayDetail').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'dCustom') setD(); });
+
+// Back up and restore (merge a pasted backup into what's already here)
+const exportData = () => JSON.stringify({ app: 'intake-tracker', v: 1, goals: state.goals, days: state.days, steps: state.steps });
+const xNote = s => { $('xStatus').textContent = s; };
+function importData(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return 'That does not look like a backup. Paste the whole text.'; }
+  if (!d || d.app !== 'intake-tracker' || !d.days || typeof d.days !== 'object') return 'That is not an intake tracker backup.';
+  const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+  let entries = 0, stepDays = 0;
+  Object.entries(d.days).forEach(([day, list]) => {
+    if (!dayRe.test(day) || !Array.isArray(list)) return;
+    const have = state.days[day] || [];
+    const ids = new Set(have.map(e => e.id));
+    const fresh = [];
+    list.forEach(e => {
+      if (!e || (e.type !== 'water' && e.type !== 'protein')) return;
+      const amt = Math.round(Number(e.amt));
+      if (!(amt > 0)) return;
+      const t = Number(e.t) || Date.now();
+      const id = e.id != null ? e.id : t;
+      if (ids.has(id)) return;
+      ids.add(id);
+      fresh.push({ id, type: e.type, amt, t, label: typeof e.label === 'string' ? e.label : '' });
+    });
+    if (fresh.length) { state.days[day] = have.concat(fresh).sort((a, b) => a.t - b.t); entries += fresh.length; }
+  });
+  Object.entries(d.steps || {}).forEach(([day, n]) => {
+    n = Math.round(Number(n));
+    if (dayRe.test(day) && n >= 0 && n <= 100000 && !(state.steps[day] > 0)) { state.steps[day] = n; stepDays++; }
+  });
+  if (d.goals) {
+    [['water', 'wGoal'], ['protein', 'pGoal'], ['steps', 'sGoal']].forEach(([k, id]) => {
+      const v = Math.round(Number(d.goals[k]));
+      if (v > 0) { state.goals[k] = v; $(id).value = v; }
+    });
+  }
+  save(); render();
+  return 'Imported ' + entries + ' entries and ' + stepDays + ' days of steps.';
+}
+$('xImport').onclick = () => {
+  const t = $('xData').value.trim();
+  if (!t) { xNote('Paste a backup first.'); return; }
+  const msg = importData(t);
+  xNote(msg);
+  if (msg.indexOf('Imported') === 0) $('xData').value = '';
+};
+$('xExport').onclick = async () => {
+  const t = exportData();
+  $('xData').value = t;
+  try { await navigator.clipboard.writeText(t); xNote('Backup copied. Paste it somewhere safe.'); }
+  catch (e) { $('xData').select(); xNote('Backup is in the box. Select all and copy it.'); }
+};
 
 const sGoalEl = $('sGoal');
 sGoalEl.value = state.goals.steps;
