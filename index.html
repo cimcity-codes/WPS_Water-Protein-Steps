@@ -6,23 +6,22 @@
 <title>Daily intake tracker</title>
 <style>
 :root{
-  --bg:#0F1020; --card:#1A1B36; --ink:#F4F4FF; --muted:#A9AAD6; --line:#26274A;
-  --water:#35D0FF; --water-soft:#12405A; --protein:#B6F23C; --protein-soft:#3A4A14;
-  --danger:#FF8A8A;
-  color-scheme:dark;
+  --bg:#EEF5F6; --card:#FFFFFF; --ink:#12353C; --muted:#5C7A80; --line:#D3E2E5;
+  --water:#2D8CCB; --water-soft:#D6EBF8; --protein:#E8803A; --protein-soft:#FCE3D0;
+  --danger:#B3402F;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0F1020; --card:#1A1B36; --ink:#F4F4FF; --muted:#A9AAD6; --line:#26274A;
-    --water:#35D0FF; --water-soft:#12405A; --protein:#B6F23C; --protein-soft:#3A4A14; --danger:#FF8A8A;
+    --bg:#0F2327; --card:#16323A; --ink:#E6F2F4; --muted:#8FB0B6; --line:#264850;
+    --water:#4FAAE6; --water-soft:#1C4560; --protein:#F29A57; --protein-soft:#4D3320; --danger:#E27B6A;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0F1020; --card:#1A1B36; --ink:#F4F4FF; --muted:#A9AAD6; --line:#26274A;
-  --water:#35D0FF; --water-soft:#12405A; --protein:#B6F23C; --protein-soft:#3A4A14; --danger:#FF8A8A;
+  --bg:#0F2327; --card:#16323A; --ink:#E6F2F4; --muted:#8FB0B6; --line:#264850;
+  --water:#4FAAE6; --water-soft:#1C4560; --protein:#F29A57; --protein-soft:#4D3320; --danger:#E27B6A;
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
@@ -96,9 +95,9 @@ details{margin-top:28px}
 summary{cursor:pointer;font-weight:600}
 .goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
-:root{--steps:#FF7AC6;--steps-soft:#4D1F3D}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--steps:#FF7AC6;--steps-soft:#4D1F3D}}
-:root[data-theme="dark"]{--steps:#FF7AC6;--steps-soft:#4D1F3D}
+:root{--steps:#2E9E6F;--steps-soft:#D5EFE3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--steps:#5CC49A;--steps-soft:#1E4A3A}}
+:root[data-theme="dark"]{--steps:#5CC49A;--steps-soft:#1E4A3A}
 .steps{margin-top:12px}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .walk{width:70px;height:auto;flex:none;overflow:visible;margin:10px 0 0 auto}
@@ -220,7 +219,7 @@ textarea:focus-visible{outline:3px solid var(--water);outline-offset:2px}
     <div class="custom"><button id="xImport">Import</button><button id="xExport">Export</button></div>
     <p class="status" id="xStatus"></p>
   </details>
-  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-07a</p>
+  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-06a</p>
 </div>
 
 <script>
