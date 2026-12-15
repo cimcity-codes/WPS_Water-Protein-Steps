@@ -266,7 +266,7 @@ textarea:focus-visible{outline:3px solid var(--water);outline-offset:2px}
       <p class="status" id="xStatus"></p>
     </details>
   </div>
-  <p class="status" style="margin-top:28px;text-align:center">Saved only on this device, in this browser. Nothing is sent anywhere.<br>Version 2026-12-08a</p>
+  <p class="status" style="margin-top:28px;text-align:center">Your log is saved only on this device, in this browser. Food photos are analyzed on your device and never uploaded; the food name you look up is sent to the USDA food database.<br>Version 2026-12-15a</p>
 </div>
 
 <script>
@@ -600,5 +600,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 setInterval(pullBridge, 5 * 60 * 1000);
 pullBridge();
 </script>
+<script src="foodscan.js" defer></script>
 </body>
 </html>
