@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.cimcitycodes.wps'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.cimcitycodes.wps'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+}
