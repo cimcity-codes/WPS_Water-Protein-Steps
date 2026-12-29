@@ -11,12 +11,20 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Shows the tracker and nothing else: navigation away from it is blocked. */
+/** Shows the tracker and the Guava symptom tracker; other sites are blocked. */
 public class MainActivity extends Activity {
     private static final String HOME = "https://cimcity-codes.github.io/WPS_Water-Protein-Steps/";
+    private static final String SYMPTOM_HOST = "guavahealth.com";
     private static final int PICK_PHOTO = 1;
     private WebView web;
     private ValueCallback<Uri[]> photoCallback;
+
+    private static boolean allowed(Uri u) {
+        if (u.toString().startsWith(HOME)) return true;
+        String host = u.getHost();
+        return "https".equals(u.getScheme()) && host != null
+                && (host.equals(SYMPTOM_HOST) || host.endsWith("." + SYMPTOM_HOST));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -29,15 +37,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                return !r.getUrl().toString().startsWith(HOME);
-            }
-
-            @Override
-            public void onPageFinished(WebView v, String url) {
-                // Hide the outside link in the app version.
-                v.evaluateJavascript("(function(){var c=document.createElement('style');"
-                        + "c.textContent='#t_symptom{display:none!important}';"
-                        + "document.head.appendChild(c)})()", null);
+                return !allowed(r.getUrl());
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
